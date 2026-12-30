@@ -38,12 +38,6 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
 
     public async Task<IEnumerable<RemoteSubtitleInfo>> Search(SubtitleSearchRequest request, CancellationToken cancellationToken)
     {
-        // TSDB has no file hash matching: nothing to offer when a perfect match is required.
-        if (request.IsPerfectMatch)
-        {
-            return [];
-        }
-
         var lang = ApiLanguage(request);
         var query = "?limit=100&lang=" + Uri.EscapeDataString(lang);
         var result = await Lookup(request, query, cancellationToken).ConfigureAwait(false);
@@ -61,6 +55,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
         return items
             .Where(s => s.Language == lang && Formats.Contains(s.Format) && (Config.IncludeAi || s.Ai is null))
             .Where(s => SubId(s.DownloadUrl) is not null)
+            .Where(s => !request.IsPerfectMatch || SameRelease(name, s.ReleaseName))
             .OrderBy(s => s.HearingImpaired)
             .ThenByDescending(s => Tokens(s.ReleaseName).Contains(group))
             .ThenByDescending(s => Tokens(s.ReleaseName).Count(file.Contains))
@@ -193,10 +188,31 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
             : request.TwoLetterISOLanguageName.ToLowerInvariant();
     }
 
+    private static readonly char[] Separators = [' ', '.', '_', '-', '[', ']', '(', ')', '+'];
+
+    // TSDB has no file hash matching, so "perfect match" means the same release name as the file,
+    // ignoring case, punctuation and the year. Short names such as "Title (2010)" never qualify.
+    private static bool SameRelease(string fileName, string? releaseNames)
+    {
+        var file = Words(fileName);
+        return file.Length >= 3
+            && (releaseNames ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+                .Any(line => Words(line).SequenceEqual(file));
+    }
+
+    private static string[] Words(string value) =>
+        value.ToLowerInvariant()
+            .Split(Separators, StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => !YearRegex().IsMatch(w))
+            .ToArray();
+
     private static HashSet<string> Tokens(string? value) =>
         (value ?? string.Empty).ToLowerInvariant()
-            .Split([' ', '.', '_', '-', '[', ']', '(', ')', '+', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Split([.. Separators, '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet();
+
+    [GeneratedRegex("^(19|20)[0-9]{2}$")]
+    private static partial Regex YearRegex();
 
     private static string? SubId(string? url)
     {

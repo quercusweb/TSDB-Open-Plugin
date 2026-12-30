@@ -42,8 +42,13 @@
    https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest/download/manifest.json
    ```
 2. Install **TheSubtitleDB** and restart Jellyfin.
-3. In each library, enable **TheSubtitleDB** under subtitle downloaders and uncheck
-   *Only download subtitles that are a perfect match*.
+3. In each library, enable **TheSubtitleDB** under subtitle downloaders and select your
+   download languages.
+
+> [!TIP]
+> *Only download subtitles that are a perfect match* is checked by default. The plugin then only
+> offers subtitles whose release name matches your file name (ignoring case, punctuation and year).
+> **If your files are renamed** (e.g. `Movie (2010).mkv`), uncheck it.
 
 <details>
 <summary><b>Manual install</b></summary>
