@@ -29,7 +29,7 @@ var (
 	subExt   = map[string]bool{".srt": true, ".ass": true, ".ssa": true, ".vtt": true}
 	extraRe  = regexp.MustCompile(`(?i)(^|[ ._-])(sample|trailer)$`)
 	extraDir = map[string]bool{"extras": true, "featurettes": true, "trailers": true, "samples": true, "behind the scenes": true, "deleted scenes": true}
-	// Autres noms d'une langue : dans les réglages ou dans un fichier déjà présent.
+	// Other names of a language, as typed in settings or found in existing files.
 	aliases = map[string][]string{
 		"ar": {"ara", "arabic"}, "bg": {"bul", "bulgarian"}, "cs": {"cze", "ces", "czech"},
 		"da": {"dan", "danish"}, "de": {"ger", "deu", "german"}, "el": {"gre", "ell", "greek"},
@@ -47,7 +47,7 @@ func parseLanguages(s string) []string {
 	var out []string
 	for _, l := range strings.Split(strings.ToLower(s), ",") {
 		l = strings.TrimSpace(l)
-		// L'API répond toujours avec son propre code (« fr » pour « fre »).
+		// The API always answers with its own code ("fr" for "fre").
 		for code, names := range aliases {
 			if slices.Contains(names, l) {
 				l = code
@@ -60,7 +60,7 @@ func parseLanguages(s string) []string {
 	return out
 }
 
-// hasSubtitle cherche « Film.fr.srt » à côté de la vidéo ou dans Subs/.
+// hasSubtitle looks for "Movie.en.srt" next to the video or in Subs/.
 func hasSubtitle(video, lang string) bool {
 	dir := filepath.Dir(video)
 	base := strings.ToLower(strings.TrimSuffix(filepath.Base(video), filepath.Ext(video)))
@@ -88,8 +88,8 @@ func tokens(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return strings.ContainsRune(" ._-[]()+\r\n", r) })
 }
 
-// pick choisit le sous-titre : sans malentendants d'abord, puis le même groupe
-// de release, le nom le plus proche du fichier, et enfin le plus complet.
+// pick chooses the subtitle: non-SDH first, then same release group, then the
+// release name closest to the file name, then the most complete one.
 func pick(items []Subtitle, lang, filename string, includeAI bool) *Subtitle {
 	want := tokens(filename)
 	group := ""
@@ -132,8 +132,8 @@ func pick(items []Subtitle, lang, filename string, includeAI bool) *Subtitle {
 
 func normalize(s string) string { return strings.Join(tokens(strings.ReplaceAll(s, ":", " ")), " ") }
 
-// plausible refuse les correspondances douteuses : mieux vaut aucun sous-titre
-// que celui d'un autre film.
+// plausible rejects doubtful matches: no subtitle is better than the subtitle
+// of another movie.
 func plausible(v Video, l *Lookup, minScore float64) bool {
 	movie := v.Season < 0
 	if l.Match.Score < minScore || (l.Title.MediaType == "movie") != movie {
@@ -148,7 +148,7 @@ func plausible(v Video, l *Lookup, minScore float64) bool {
 func find(ctx context.Context, c *Client, v Video, langs []string) (*Lookup, error) {
 	q := url.Values{"lang": {strings.Join(langs, ",")}, "limit": {"100"}}
 	if v.Season < 0 {
-		// Par nom de release, qui privilégie la bonne synchronisation…
+		// By release name first, which favors correct timing...
 		q.Set("release", strings.TrimSuffix(filepath.Base(v.Path), filepath.Ext(v.Path)))
 		l, err := c.Lookup(ctx, "/v1/by-releasename", q)
 		if err == nil && plausible(v, l, 0.6) && (v.Year != 0 || normalize(l.Title.Name) == normalize(v.Title)) {
@@ -162,7 +162,7 @@ func find(ctx context.Context, c *Client, v Video, langs []string) (*Lookup, err
 	if v.Title == "" {
 		return nil, errNotFound
 	}
-	// … sinon par titre ; le suffixe SxxEyy désigne l'épisode sans ambiguïté.
+	// ...otherwise by title; the SxxEyy suffix identifies the episode.
 	kind, title := "movie", v.Title
 	if v.Season >= 0 {
 		kind = "tv"
@@ -174,14 +174,14 @@ func find(ctx context.Context, c *Client, v Video, langs []string) (*Lookup, err
 	if err != nil {
 		return nil, err
 	}
-	// Sans année dans le nom, seul un titre identique est accepté.
+	// Without a year in the file name, only an identical title is accepted.
 	if !plausible(v, l, 0.8) || (v.Year == 0 && normalize(l.Title.Name) != normalize(v.Title)) {
 		return nil, errNotFound
 	}
 	return l, nil
 }
 
-// writeNew n'écrase jamais un fichier existant.
+// writeNew never overwrites an existing file.
 func writeNew(path string, data []byte) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
@@ -199,14 +199,14 @@ func writeNew(path string, data []byte) error {
 
 func Fetch(ctx context.Context, cfg Config, c *Client, logf func(string, ...any)) (Stats, error) {
 	var st Stats
-	stop := errors.New("maximum atteint")
+	stop := errors.New("maximum reached")
 	visit := func(path string, d fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if err != nil {
 			st.Errors++
-			logf("lecture impossible", "chemin", path, "erreur", err)
+			logf("cannot read", "path", path, "error", err)
 			return nil
 		}
 		name := d.Name()
@@ -230,13 +230,13 @@ func Fetch(ctx context.Context, cfg Config, c *Client, logf func(string, ...any)
 		if len(missing) == 0 {
 			return nil
 		}
-		select { // courtoisie envers l'API
+		select { // be gentle with the API
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(pause):
 		}
 		v := ParseVideo(path)
-		// Une requête par langue : une langue très fournie ne masque pas les autres.
+		// One query per language, so a popular language cannot hide the others.
 		for _, lang := range missing {
 			found, err := find(ctx, c, v, []string{lang})
 			var sub *Subtitle
@@ -262,7 +262,7 @@ func Fetch(ctx context.Context, cfg Config, c *Client, logf func(string, ...any)
 				err = writeNew(target, data)
 				if err == nil {
 					st.Downloaded++
-					logf("sous-titre ajouté", "fichier", target)
+					logf("subtitle added", "file", target)
 				}
 			}
 			switch {
@@ -273,7 +273,7 @@ func Fetch(ctx context.Context, cfg Config, c *Client, logf func(string, ...any)
 				st.NotFound++
 			default:
 				st.Errors++
-				logf("échec", "video", path, "langue", lang, "erreur", err)
+				logf("failed", "video", path, "language", lang, "error", err)
 			}
 			if st.Downloaded >= cfg.MaxDownloads {
 				return stop
@@ -283,7 +283,7 @@ func Fetch(ctx context.Context, cfg Config, c *Client, logf func(string, ...any)
 	}
 	for _, root := range cfg.MediaPaths {
 		if _, err := os.Stat(root); err != nil {
-			return st, fmt.Errorf("dossier média inaccessible : %w", err)
+			return st, fmt.Errorf("media folder not accessible: %w", err)
 		}
 		if err := filepath.WalkDir(root, visit); errors.Is(err, stop) {
 			return st, nil

@@ -38,7 +38,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
 
     public async Task<IEnumerable<RemoteSubtitleInfo>> Search(SubtitleSearchRequest request, CancellationToken cancellationToken)
     {
-        // TSDB ne fait pas de correspondance par empreinte : rien à offrir si elle est exigée.
+        // TSDB has no file hash matching: nothing to offer when a perfect match is required.
         if (request.IsPerfectMatch)
         {
             return [];
@@ -54,7 +54,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
 
         var name = Path.GetFileNameWithoutExtension(request.MediaPath);
         var file = Tokens(name);
-        // Dernier mot du nom : le groupe de release, le meilleur indice de synchronisation.
+        // Last word of the name is the release group, the best hint for matching timing.
         var group = name.Split(['.', ' ', '_', '-', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries)
             .LastOrDefault()?.ToLowerInvariant() ?? string.Empty;
 
@@ -87,7 +87,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
         var parts = id.Split('.', 4);
         if (parts.Length != 4 || !Formats.Contains(parts[0]) || !IdRegex().IsMatch(parts[3]))
         {
-            throw new ArgumentException("Identifiant de sous-titre invalide", nameof(id));
+            throw new ArgumentException("Invalid subtitle id", nameof(id));
         }
 
         using var response = await Send(Base + "/get/" + parts[3] + "?remove_watermark=true", cancellationToken).ConfigureAwait(false);
@@ -113,7 +113,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
 
         if (isEpisode)
         {
-            // Les identifiants de la requête sont ceux de l'épisode : il faut ceux de la série.
+            // The request carries episode ids: the series ids are needed.
             ids = (_library.FindByPath(request.MediaPath, false) as Episode)?.Series?.ProviderIds;
             if (request.ParentIndexNumber is null || request.IndexNumber is null)
             {
@@ -147,7 +147,7 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
             }
         }
 
-        // Repli par nom de fichier, seulement si la correspondance est crédible.
+        // Fall back to the file name, only when the match is credible.
         var release = Uri.EscapeDataString(Path.GetFileNameWithoutExtension(request.MediaPath));
         var guess = await Get(Base + "/v1/by-releasename" + query + "&release=" + release, cancellationToken).ConfigureAwait(false);
         var credible = guess?.Match?.Score >= 0.6

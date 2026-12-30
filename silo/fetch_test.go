@@ -17,12 +17,12 @@ func TestParseVideo(t *testing.T) {
 		"/m/2001 A Space Odyssey (1968).mkv":                {Title: "2001 A Space Odyssey", Year: 1968, Season: -1, Episode: -1},
 		"/m/Breaking.Bad.S05E14.720p.HDTV.x264-IMMERSE.mkv": {Title: "Breaking Bad", Season: 5, Episode: 14},
 		"/m/Fargo (2014)/Season 01/S01E02.mkv":              {Title: "Fargo", Year: 2014, Season: 1, Episode: 2},
-		"/m/Kaamelott - 3x07 - Le titre.avi":                {Title: "Kaamelott", Season: 3, Episode: 7},
+		"/m/Kaamelott - 3x07 - The title.avi":                {Title: "Kaamelott", Season: 3, Episode: 7},
 	} {
 		got := ParseVideo(path)
 		got.Path = ""
 		if got != want {
-			t.Errorf("%s: %+v, attendu %+v", path, got, want)
+			t.Errorf("%s: %+v, want %+v", path, got, want)
 		}
 	}
 }
@@ -38,7 +38,7 @@ func TestFetch(t *testing.T) {
 			 {"language":"fr","format":"srt","cues":10,"ai":"translated","download_url":"%[1]s/get/ai"},
 			 {"language":"fr","format":"srt","cues":5,"release_name":"Inception.2010","download_url":"%[1]s/get/ok"}]}}`, srv.URL)
 		case "/get/ok":
-			fmt.Fprint(w, "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n")
+			fmt.Fprint(w, "1\n00:00:01,000 --> 00:00:02,000\nHello\n")
 		default:
 			http.NotFound(w, r)
 		}
@@ -58,7 +58,7 @@ func TestFetch(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "Inception.2010.fr.srt")); err != nil {
 		t.Fatal(err)
 	}
-	// Deuxième passage : rien à refaire.
+	// Second pass: nothing left to do.
 	if st, _ = Fetch(context.Background(), cfg, c, quiet); st.Downloaded != 0 || st.Errors != 0 {
 		t.Fatalf("%+v", st)
 	}
@@ -66,7 +66,7 @@ func TestFetch(t *testing.T) {
 
 func TestDownloadRefusesForeignHost(t *testing.T) {
 	if _, err := NewClient("k").Download(context.Background(), "https://evil.example/get/x"); err == nil {
-		t.Fatal("URL étrangère acceptée")
+		t.Fatal("foreign URL accepted")
 	}
 }
 
@@ -74,14 +74,14 @@ func TestWrongTitleRejected(t *testing.T) {
 	l := &Lookup{}
 	l.Match.Score, l.Title.MediaType, l.Title.Year = 0.14, "movie", 1967
 	if plausible(Video{Year: 2019, Season: -1}, l, 0.6) {
-		t.Fatal("faux positif accepté")
+		t.Fatal("false positive accepted")
 	}
 }
 
 func TestParseLanguages(t *testing.T) {
 	got := parseLanguages("FRE, eng,pt-BR,fr, zh-TW")
 	if want := []string{"fr", "en", "pb", "zt"}; !slices.Equal(got, want) {
-		t.Fatalf("%v, attendu %v", got, want)
+		t.Fatalf("%v, want %v", got, want)
 	}
 }
 

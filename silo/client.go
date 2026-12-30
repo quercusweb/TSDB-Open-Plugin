@@ -16,9 +16,9 @@ import (
 const maxFileSize = 10 << 20
 
 var (
-	errNotFound    = errors.New("introuvable")
-	errRateLimited = errors.New("limite TSDB atteinte, reprise à la prochaine exécution")
-	errBadKey      = errors.New("clé API refusée par TSDB")
+	errNotFound    = errors.New("not found")
+	errRateLimited = errors.New("TSDB rate limit reached, will resume on the next run")
+	errBadKey      = errors.New("API key rejected by TSDB")
 )
 
 type Subtitle struct {
@@ -55,7 +55,7 @@ func NewClient(key string) *Client {
 	return &Client{Base: "https://api.thesubtitledb.org", APIKey: key, HTTP: &http.Client{Timeout: 30 * time.Second}}
 }
 
-// retryAfter lit l'attente demandée par l'API quand elle est saturée.
+// retryAfter reads the delay the API asks for when it is busy.
 func retryAfter(res *http.Response) time.Duration {
 	n, err := strconv.Atoi(res.Header.Get("Retry-After"))
 	if err != nil || n < 0 || n > 60 {
@@ -77,7 +77,7 @@ func (c *Client) get(ctx context.Context, u string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Une seule nouvelle tentative après un 503, au délai indiqué.
+	// Retry once after a 503, waiting as long as requested.
 	if wait := retryAfter(res); res.StatusCode == http.StatusServiceUnavailable && wait >= 0 {
 		res.Body.Close()
 		select {
@@ -99,11 +99,11 @@ func (c *Client) get(ctx context.Context, u string) ([]byte, error) {
 	case http.StatusUnauthorized:
 		return nil, errBadKey
 	default:
-		return nil, fmt.Errorf("TSDB a répondu %s", res.Status)
+		return nil, fmt.Errorf("TSDB returned %s", res.Status)
 	}
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxFileSize+1))
 	if err == nil && len(body) > maxFileSize {
-		err = errors.New("réponse trop volumineuse")
+		err = errors.New("response too large")
 	}
 	return body, err
 }
@@ -117,10 +117,10 @@ func (c *Client) Lookup(ctx context.Context, path string, q url.Values) (*Lookup
 	return &l, json.Unmarshal(body, &l)
 }
 
-// Download n'accepte que les URL de l'API, pour ne jamais envoyer la clé ailleurs.
+// Download only accepts API URLs, so the key is never sent anywhere else.
 func (c *Client) Download(ctx context.Context, u string) ([]byte, error) {
 	if !strings.HasPrefix(u, c.Base+"/get/") {
-		return nil, fmt.Errorf("URL de téléchargement inattendue : %q", u)
+		return nil, fmt.Errorf("unexpected download URL: %q", u)
 	}
 	return c.get(ctx, u+"?remove_watermark=true")
 }

@@ -1,49 +1,50 @@
-# Sous-titres TheSubtitleDB pour Silo et Jellyfin
+# TheSubtitleDB subtitles for Silo and Jellyfin
 
 This product uses the TSDB API but is not endorsed by or affiliated with TSDB. https://thesubtitledb.org
-(Ajoutez cette mention à la page « À propos » de votre service. L'API est gratuite pour un usage non commercial.)
 
-Limites sans clé : 500 téléchargements par heure et par IP. Clé facultative : https://thesubtitledb.org/account/keys
+The API is free for non-commercial use. Without a key, downloads are limited to 500 per hour per IP.
+An optional key can be created at https://thesubtitledb.org/account/keys
 
 ## Silo
 
-Silo n'offre pas de capacité « fournisseur de sous-titres » aux plugins : celui-ci est une tâche
-planifiée qui écrit `Film.fr.srt` à côté de la vidéo, sans jamais écraser un fichier.
+Silo has no "subtitle provider" capability for plugins, so this one is a scheduled task that writes
+`Movie.en.srt` next to the video and never overwrites a file.
 
-1. Admin > Integrations > Plugins > Catalog > « Install from a file » : envoyez
-   `tsdb-silo-linux-amd64` (ou `arm64` selon le serveur).
-2. Réglages du plugin : dossiers médias **tels que vus dans le conteneur**, langues (`fr,en`).
-3. Les médias doivent être montés en écriture (pas de `:ro` dans docker-compose).
-4. Admin > Server > Scheduled Tasks > lancez la tâche, puis rescannez la bibliothèque.
+1. Admin > Integrations > Plugins > Catalog > "Install from a file": upload
+   `tsdb-silo-linux-amd64` (or `arm64`, depending on your server).
+2. In the plugin settings, enter the media folders **as seen inside the container** and the
+   languages (e.g. `en,fr`).
+3. Media must be mounted read-write (no `:ro` in docker-compose).
+4. Admin > Server > Scheduled Tasks: run the task, then rescan the library.
 
-Pour un premier essai, indiquez un seul dossier et un maximum de 5 téléchargements.
+For a first try, use a single folder and a maximum of 5 downloads.
 
-Limites : les pistes intégrées au MKV ne sont pas détectées (un `.srt` peut être ajouté en plus) ;
-la synchronisation n'est pas garantie (pas de correspondance par empreinte), mais Silo peut
-recaler un sous-titre sur l'audio à la première lecture.
+Limitations: subtitle tracks embedded in MKV files are not detected (an extra `.srt` may be added).
+Timing is not guaranteed (no file hash matching), but Silo can sync a subtitle to the audio on
+first playback.
 
-Recompiler : `cd silo && go test ./... && CGO_ENABLED=0 go build -o dist/tsdb-silo-linux-amd64 .`
+Build: `cd silo && go test ./... && CGO_ENABLED=0 go build -o dist/tsdb-silo-linux-amd64 .`
 
 ## Jellyfin
 
-Installation depuis le dépôt (après la première version publiée) : Tableau de bord > Extensions >
-Gérer les dépôts, ajoutez
+Install from the plugin repository (once a release is published): Dashboard > Plugins >
+Manage Repositories, add
 `https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest/download/manifest.json`,
-installez « TheSubtitleDB » puis redémarrez. Versions 10.11 et 12.4.
+install "TheSubtitleDB" and restart. Versions 10.11 and 12.4 are supported. The GitHub repository
+must be public for Jellyfin to download from it.
 
-Installation à la main (12.4) :
+Manual install (12.4):
 
     docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
       dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out
 
-Pour 10.11 : image `sdk:9.0` et `-p:JellyfinVersion=10.11.5 -p:PluginFramework=net9.0`.
-Copiez `out/Jellyfin.Plugin.Tsdb.dll` dans `<config>/plugins/TheSubtitleDB/` et redémarrez.
+For 10.11, use the `sdk:9.0` image with `-p:JellyfinVersion=10.11.5 -p:PluginFramework=net9.0`.
+Copy `out/Jellyfin.Plugin.Tsdb.dll` to `<config>/plugins/TheSubtitleDB/` and restart.
 
-Ensuite, dans chaque bibliothèque, activez « TheSubtitleDB » parmi les fournisseurs de
-sous-titres et décochez « correspondance parfaite uniquement ».
+Then, in each library, enable "TheSubtitleDB" in the subtitle downloaders and uncheck
+"Only download subtitles that are a perfect match".
 
-## Publier une version
+## Publishing a release
 
-Actions > release > « Run workflow », saisissez la version (ex. `0.1.0`), ou poussez une
-étiquette `vX.Y.Z`. Le workflow `release` construit les binaires Silo, les archives
-Jellyfin et `manifest.json`. Le dépôt GitHub doit être public pour que Jellyfin les télécharge.
+Actions > release > "Run workflow" and enter the version (e.g. `0.1.0`), or push a `vX.Y.Z` tag.
+The `release` workflow builds the Silo binaries, the Jellyfin archives and `manifest.json`.

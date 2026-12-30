@@ -10,7 +10,7 @@ import (
 type Video struct {
 	Path, Title     string
 	Year            int
-	Season, Episode int // -1 pour un film
+	Season, Episode int // -1 for a movie
 }
 
 var (
@@ -25,10 +25,10 @@ func clean(s string) string {
 	return strings.Trim(strings.Join(strings.Fields(s), " "), " -")
 }
 
-// splitTitle sépare « Titre 2010 1080p … » en titre et année.
+// splitTitle splits "Title 2010 1080p ..." into title and year.
 func splitTitle(s string) (string, int) {
 	s = clean(s)
-	// La dernière année qui n'est pas au début : « 2001 A Space Odyssey 1968 ».
+	// The last year that is not at the start: "2001 A Space Odyssey 1968".
 	all := yearRe.FindAllStringIndex(s, -1)
 	for i := len(all) - 1; i >= 0; i-- {
 		if all[i][0] > 0 {
@@ -60,7 +60,7 @@ func ParseVideo(path string) Video {
 		v.Season, v.Episode = num(6), num(8)
 	}
 	v.Title, v.Year = splitTitle(base[:m[0]])
-	if v.Title == "" { // « S01E02.mkv » : le nom de la série est celui du dossier
+	if v.Title == "" { // "S01E02.mkv": the show name comes from the folder
 		dir := filepath.Dir(path)
 		if seasonRe.MatchString(filepath.Base(dir)) {
 			dir = filepath.Dir(dir)

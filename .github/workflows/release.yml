@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version à publier, sans le v (ex. 0.1.0)"
+        description: "Version to release, without the v (e.g. 0.1.0)"
         required: true
 permissions:
   contents: write
@@ -21,12 +21,12 @@ jobs:
           dotnet-version: |
             9.0.x
             10.0.x
-      - name: Construire et publier
+      - name: Build and publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
         run: |
-          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version invalide : $TAG"; exit 1; }
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Invalid version: $TAG"; exit 1; }
           ./scripts/release.sh "${TAG#v}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber

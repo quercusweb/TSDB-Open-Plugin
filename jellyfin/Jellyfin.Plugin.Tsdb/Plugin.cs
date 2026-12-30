@@ -7,7 +7,7 @@ using MediaBrowser.Model.Serialization;
 
 namespace Jellyfin.Plugin.Tsdb;
 
-/// <summary>Point d'entrée du plugin.</summary>
+/// <summary>Plugin entry point.</summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
     public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer)
@@ -22,7 +22,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public override Guid Id => Guid.Parse("7c1f4b0e-3a52-4d8e-9b61-2f0a8c5d9e47");
 
-    public override string Description => "Sous-titres depuis thesubtitledb.org.";
+    public override string Description => "Subtitles from thesubtitledb.org.";
 
     public IEnumerable<PluginPageInfo> GetPages() =>
     [

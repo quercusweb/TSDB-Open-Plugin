@@ -1,4 +1,4 @@
-// Plugin Silo : télécharge les sous-titres manquants depuis thesubtitledb.org.
+// Silo plugin: downloads missing subtitles from thesubtitledb.org.
 package main
 
 import (
@@ -26,7 +26,7 @@ type task struct {
 }
 
 func (t *task) configure(_ context.Context, entries []*pluginv1.ConfigEntry) error {
-	cfg := Config{Languages: []string{"fr"}, MaxDownloads: 200}
+	cfg := Config{Languages: []string{"en"}, MaxDownloads: 200}
 	for _, e := range entries {
 		if e.GetKey() != "settings" {
 			continue
@@ -61,13 +61,13 @@ func (t *task) Run(ctx context.Context, _ *pluginv1.RunScheduledTaskRequest) (*p
 	cfg := t.cfg
 	t.mu.Unlock()
 	if len(cfg.MediaPaths) == 0 {
-		return nil, errors.New("aucun dossier média configuré")
+		return nil, errors.New("no media folder configured")
 	}
 	log := hclog.Default()
 	stats, err := Fetch(ctx, cfg, NewClient(cfg.APIKey), log.Info)
-	log.Info("tsdb terminé", "videos", stats.Videos, "telecharges", stats.Downloaded, "introuvables", stats.NotFound, "erreurs", stats.Errors)
+	log.Info("tsdb done", "videos", stats.Videos, "downloaded", stats.Downloaded, "not_found", stats.NotFound, "errors", stats.Errors)
 	if err != nil {
-		return nil, fmt.Errorf("après %d téléchargement(s) : %w", stats.Downloaded, err)
+		return nil, fmt.Errorf("after %d download(s): %w", stats.Downloaded, err)
 	}
 	return &pluginv1.RunScheduledTaskResponse{}, nil
 }

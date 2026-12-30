@@ -1,4 +1,4 @@
-"""Écrit out/manifest.json, le dépôt de plugins que Jellyfin sait lire."""
+"""Writes out/manifest.json, a plugin repository Jellyfin can read."""
 import datetime
 import hashlib
 import json
@@ -21,7 +21,7 @@ with open("out/manifest.json", "w", encoding="utf-8") as f:
     json.dump([{
         "guid": "7c1f4b0e-3a52-4d8e-9b61-2f0a8c5d9e47",
         "name": "TheSubtitleDB",
-        "overview": "Sous-titres depuis thesubtitledb.org.",
+        "overview": "Subtitles from thesubtitledb.org.",
         "description": "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.",
         "owner": "quercusweb",
         "category": "Metadata",

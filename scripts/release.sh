@@ -1,5 +1,5 @@
 #!/bin/sh
-# Construit les fichiers d'une version. Usage : release.sh X.Y.Z URL_DE_TÉLÉCHARGEMENT
+# Builds the files of a release. Usage: release.sh X.Y.Z DOWNLOAD_URL
 set -eu
 cd "$(dirname "$0")/.."
 V=$1
@@ -9,7 +9,7 @@ for arch in amd64 arm64; do
   (cd silo && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
     -ldflags "-s -w -X main.version=$V" -o "../out/tsdb-silo-linux-$arch" .)
 done
-# Numéros distincts : un serveur 12 voit les deux et doit prendre le plus élevé.
+# Distinct numbers: a 12.x server sees both and must pick the highest.
 for target in "$V.0 10.11.5 net9.0" "$V.1 12.4.0 net10.0"; do
   set -- $target
   rm -rf jellyfin/Jellyfin.Plugin.Tsdb/bin jellyfin/Jellyfin.Plugin.Tsdb/obj
