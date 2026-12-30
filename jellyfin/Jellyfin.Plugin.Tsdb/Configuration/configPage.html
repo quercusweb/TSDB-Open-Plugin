@@ -13,6 +13,11 @@
         <input is="emby-checkbox" type="checkbox" id="IncludeAi">
         <span>Allow AI-generated subtitles</span>
       </label>
+      <div class="fieldDescription" style="margin-bottom: 1.5em;">
+        <p><strong>Subtitles not saving?</strong> If the log shows "Permission denied", Jellyfin cannot
+        write to your media folder. Open the library settings (Dashboard, Libraries, Manage Library)
+        and uncheck "Save subtitles into media folders", or give Jellyfin write access on the server.</p>
+      </div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
     </form>
     <p>This product uses the TSDB API but is not endorsed by or affiliated with TSDB.

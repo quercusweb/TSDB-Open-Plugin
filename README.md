@@ -12,6 +12,7 @@
 **[Download](https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest)** ·
 **[Jellyfin](#-jellyfin)** ·
 **[Silo](#-silo)** ·
+**[Troubleshooting](#-troubleshooting)** ·
 **[Development](#-development)**
 
 </div>
@@ -88,6 +89,30 @@ Silo has no subtitle provider capability for plugins, hence the scheduled task.
 - Timing is not guaranteed (no file hash matching). Silo can sync a subtitle to the audio on first playback.
 
 </details>
+
+## 🩺 Troubleshooting
+
+### Jellyfin: subtitles are found but not saved
+
+The log shows `Permission denied` or `Access to the path ... is denied`: Jellyfin cannot write to
+your media folder. The plugin cannot change this, because Jellyfin writes the file.
+
+- **No access to the server's system** (Jellyfin admin account only): open **Dashboard → Libraries →
+  ⋮ → Manage Library** and uncheck **Save subtitles into media folders**. Subtitles are then kept in
+  Jellyfin's own metadata folder. Other apps reading your media folders will not see them.
+- **Access to the server:** give the Jellyfin user (or group) write access to the media folders.
+  With Docker, also make sure the media volume is not mounted `:ro`.
+
+### Jellyfin: nothing is downloaded automatically
+
+- Select the subtitle download languages in each library.
+- A video that already has subtitles in that language is skipped.
+- Check the *perfect match* and *skip if...* options of the library.
+
+### Silo: no `.srt` file appears
+
+The plugin always writes next to the video, so the media folders must be writable. If you cannot
+change this yourself, ask the server administrator.
 
 ## 🔑 API limits
 
