@@ -44,5 +44,6 @@ sous-titres et décochez « correspondance parfaite uniquement ».
 
 ## Publier une version
 
-Poussez une étiquette `vX.Y.Z` : le workflow `release` construit les binaires Silo, les archives
+Actions > release > « Run workflow », saisissez la version (ex. `0.1.0`), ou poussez une
+étiquette `vX.Y.Z`. Le workflow `release` construit les binaires Silo, les archives
 Jellyfin et `manifest.json`. Le dépôt GitHub doit être public pour que Jellyfin les télécharge.
