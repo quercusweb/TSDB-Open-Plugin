@@ -24,6 +24,7 @@ with open("out/manifest.json", "w", encoding="utf-8") as f:
         "overview": "Subtitles from thesubtitledb.org.",
         "description": "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.",
         "owner": "quercusweb",
-        "category": "Metadata",
+        "category": "Subtitles",
+        "imageUrl": "https://raw.githubusercontent.com/quercusweb/TSDB-Open-Plugin/main/docs/jellyfin-plugin.png",
         "versions": [entry(1, "12.4.0.0"), entry(0, "10.11.0.0")],
     }], f, indent=2, ensure_ascii=False)
