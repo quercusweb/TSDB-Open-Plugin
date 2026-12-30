@@ -52,12 +52,17 @@ public partial class TsdbSubtitleProvider : ISubtitleProvider
             return [];
         }
 
-        var file = Tokens(Path.GetFileNameWithoutExtension(request.MediaPath));
+        var name = Path.GetFileNameWithoutExtension(request.MediaPath);
+        var file = Tokens(name);
+        // Dernier mot du nom : le groupe de release, le meilleur indice de synchronisation.
+        var group = name.Split(['.', ' ', '_', '-', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault()?.ToLowerInvariant() ?? string.Empty;
 
         return items
             .Where(s => s.Language == lang && Formats.Contains(s.Format) && (Config.IncludeAi || s.Ai is null))
             .Where(s => SubId(s.DownloadUrl) is not null)
             .OrderBy(s => s.HearingImpaired)
+            .ThenByDescending(s => Tokens(s.ReleaseName).Contains(group))
             .ThenByDescending(s => Tokens(s.ReleaseName).Count(file.Contains))
             .ThenByDescending(s => s.Cues)
             .Select(s => new RemoteSubtitleInfo

@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
+  "supported_platforms": [
+    { "os": "linux", "arch": "amd64" },
+    { "os": "linux", "arch": "arm64" }
+  ],
   "capabilities": [
     {
       "type": "scheduled_task.v1",
@@ -34,6 +38,6 @@
     "summary": "Télécharge les sous-titres manquants depuis thesubtitledb.org.",
     "description_markdown": "This product uses the TSDB API but is not endorsed by or affiliated with TSDB. [thesubtitledb.org](https://thesubtitledb.org)",
     "setup_markdown": "1. Indiquez les dossiers médias (montés en écriture).\n2. Choisissez les langues.\n3. Lancez la tâche puis rescannez la bibliothèque.",
-    "license_spdx": "NOASSERTION"
+    "license_spdx": "MIT"
   }
 }

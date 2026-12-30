@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -54,6 +55,15 @@ func NewClient(key string) *Client {
 	return &Client{Base: "https://api.thesubtitledb.org", APIKey: key, HTTP: &http.Client{Timeout: 30 * time.Second}}
 }
 
+// retryAfter lit l'attente demandée par l'API quand elle est saturée.
+func retryAfter(res *http.Response) time.Duration {
+	n, err := strconv.Atoi(res.Header.Get("Retry-After"))
+	if err != nil || n < 0 || n > 60 {
+		return -1
+	}
+	return time.Duration(n) * time.Second
+}
+
 func (c *Client) get(ctx context.Context, u string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
@@ -66,6 +76,18 @@ func (c *Client) get(ctx context.Context, u string) ([]byte, error) {
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, err
+	}
+	// Une seule nouvelle tentative après un 503, au délai indiqué.
+	if wait := retryAfter(res); res.StatusCode == http.StatusServiceUnavailable && wait >= 0 {
+		res.Body.Close()
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+		if res, err = c.HTTP.Do(req); err != nil {
+			return nil, err
+		}
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {

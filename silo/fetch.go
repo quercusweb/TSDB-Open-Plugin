@@ -29,11 +29,17 @@ var (
 	subExt   = map[string]bool{".srt": true, ".ass": true, ".ssa": true, ".vtt": true}
 	extraRe  = regexp.MustCompile(`(?i)(^|[ ._-])(sample|trailer)$`)
 	extraDir = map[string]bool{"extras": true, "featurettes": true, "trailers": true, "samples": true, "behind the scenes": true, "deleted scenes": true}
-	// Autres noms d'une langue dans un fichier déjà présent.
+	// Autres noms d'une langue : dans les réglages ou dans un fichier déjà présent.
 	aliases = map[string][]string{
-		"fr": {"fre", "fra", "french"}, "en": {"eng", "english"}, "bg": {"bul", "bulgarian"},
-		"es": {"spa", "spanish"}, "de": {"ger", "deu", "german"}, "it": {"ita", "italian"},
-		"pt": {"por", "portuguese"}, "pb": {"pt-br"}, "nl": {"dut", "nld", "dutch"},
+		"ar": {"ara", "arabic"}, "bg": {"bul", "bulgarian"}, "cs": {"cze", "ces", "czech"},
+		"da": {"dan", "danish"}, "de": {"ger", "deu", "german"}, "el": {"gre", "ell", "greek"},
+		"en": {"eng", "english"}, "es": {"spa", "spanish"}, "ea": {"es-419"},
+		"fi": {"fin", "finnish"}, "fr": {"fre", "fra", "french"}, "he": {"heb", "hebrew"},
+		"hu": {"hun", "hungarian"}, "it": {"ita", "italian"}, "ja": {"jpn", "japanese"},
+		"ko": {"kor", "korean"}, "nl": {"dut", "nld", "dutch"}, "no": {"nor", "norwegian"},
+		"pb": {"pt-br", "pob"}, "pl": {"pol", "polish"}, "pt": {"por", "portuguese"},
+		"ro": {"rum", "ron", "romanian"}, "ru": {"rus", "russian"}, "sv": {"swe", "swedish"},
+		"tr": {"tur", "turkish"}, "zh": {"chi", "zho", "chinese"}, "zt": {"zh-tw", "zh-hk"},
 	}
 )
 
@@ -41,8 +47,11 @@ func parseLanguages(s string) []string {
 	var out []string
 	for _, l := range strings.Split(strings.ToLower(s), ",") {
 		l = strings.TrimSpace(l)
-		if l == "pt-br" {
-			l = "pb"
+		// L'API répond toujours avec son propre code (« fr » pour « fre »).
+		for code, names := range aliases {
+			if slices.Contains(names, l) {
+				l = code
+			}
 		}
 		if len(l) >= 2 && len(l) <= 3 && !slices.Contains(out, l) {
 			out = append(out, l)
@@ -79,22 +88,29 @@ func tokens(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return strings.ContainsRune(" ._-[]()+\r\n", r) })
 }
 
-// pick choisit le sous-titre : sans malentendants d'abord, puis le nom de
-// release le plus proche du fichier, puis le plus complet.
+// pick choisit le sous-titre : sans malentendants d'abord, puis le même groupe
+// de release, le nom le plus proche du fichier, et enfin le plus complet.
 func pick(items []Subtitle, lang, filename string, includeAI bool) *Subtitle {
 	want := tokens(filename)
-	score := func(s Subtitle) [3]int {
+	group := ""
+	if stem := tokens(strings.TrimSuffix(filename, filepath.Ext(filename))); len(stem) > 0 {
+		group = stem[len(stem)-1]
+	}
+	score := func(s Subtitle) [4]int {
 		plain := 0
 		if !s.HearingImpaired {
 			plain = 1
 		}
-		shared := 0
+		sameGroup, shared := 0, 0
+		if slices.Contains(tokens(s.ReleaseName), group) {
+			sameGroup = 1
+		}
 		for _, t := range tokens(s.ReleaseName) {
 			if slices.Contains(want, t) {
 				shared++
 			}
 		}
-		return [3]int{plain, shared, s.Cues}
+		return [4]int{plain, sameGroup, shared, s.Cues}
 	}
 	var best *Subtitle
 	for i := range items {

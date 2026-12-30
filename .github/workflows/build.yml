@@ -9,17 +9,25 @@ jobs:
         with: { go-version-file: silo/go.mod, cache: false }
       - working-directory: silo
         run: |
-          go mod tidy && go test ./...
+          go vet ./... && go test ./...
           CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -o dist/tsdb-silo-linux-amd64 .
           CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -o dist/tsdb-silo-linux-arm64 .
       - uses: actions/upload-artifact@v4
         with: { name: silo, path: silo/dist }
   jellyfin:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { jellyfin: "12.4.0", framework: net10.0 }
+          - { jellyfin: "10.11.5", framework: net9.0 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "10.0.x" }
-      - run: dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out
+        with:
+          dotnet-version: |
+            9.0.x
+            10.0.x
+      - run: dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out -p:JellyfinVersion=${{ matrix.jellyfin }} -p:PluginFramework=${{ matrix.framework }}
       - uses: actions/upload-artifact@v4
-        with: { name: jellyfin, path: out/Jellyfin.Plugin.Tsdb.dll }
+        with: { name: "jellyfin-${{ matrix.jellyfin }}", path: out/Jellyfin.Plugin.Tsdb.dll }

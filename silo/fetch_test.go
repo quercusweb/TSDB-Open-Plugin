@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -74,5 +75,36 @@ func TestWrongTitleRejected(t *testing.T) {
 	l.Match.Score, l.Title.MediaType, l.Title.Year = 0.14, "movie", 1967
 	if plausible(Video{Year: 2019, Season: -1}, l, 0.6) {
 		t.Fatal("faux positif accepté")
+	}
+}
+
+func TestParseLanguages(t *testing.T) {
+	got := parseLanguages("FRE, eng,pt-BR,fr, zh-TW")
+	if want := []string{"fr", "en", "pb", "zt"}; !slices.Equal(got, want) {
+		t.Fatalf("%v, attendu %v", got, want)
+	}
+}
+
+func TestPickPrefersReleaseGroup(t *testing.T) {
+	items := []Subtitle{
+		{Language: "fr", Format: "srt", Cues: 900, ReleaseName: "Inception.2010.MULTi.1080p.BluRay.x264-OTHER"},
+		{Language: "fr", Format: "srt", Cues: 100, ReleaseName: "Inception.1080p.BluRay.x264-REFiNED"},
+	}
+	if s := pick(items, "fr", "Inception.2010.1080p.BluRay.x264-REFiNED.mkv", false); s != &items[1] {
+		t.Fatalf("%+v", s)
+	}
+}
+
+func TestRetryAfterBusy(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if calls++; calls == 1 {
+			w.Header().Set("Retry-After", "0")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	defer srv.Close()
+	if _, err := NewClient("").get(context.Background(), srv.URL); err != nil || calls != 2 {
+		t.Fatal(err, calls)
 	}
 }
