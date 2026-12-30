@@ -1,50 +1,121 @@
-# TheSubtitleDB subtitles for Silo and Jellyfin
+<div align="center">
 
-This product uses the TSDB API but is not endorsed by or affiliated with TSDB. https://thesubtitledb.org
+<img src="docs/banner.svg" alt="TSDB Subtitle Plugins for Jellyfin and Silo" width="100%">
 
-The API is free for non-commercial use. Without a key, downloads are limited to 500 per hour per IP.
-An optional key can be created at https://thesubtitledb.org/account/keys
+<br>
 
-## Silo
+[![build](https://github.com/quercusweb/TSDB-Open-Plugin/actions/workflows/build.yml/badge.svg)](https://github.com/quercusweb/TSDB-Open-Plugin/actions/workflows/build.yml)
+![Jellyfin](https://img.shields.io/badge/Jellyfin-10.11%20%7C%2012.4-00A4DC?logo=jellyfin&logoColor=white)
+![Silo](https://img.shields.io/badge/Silo-amd64%20%7C%20arm64-6366F1)
+![License](https://img.shields.io/badge/license-MIT-22C55E)
 
-Silo has no "subtitle provider" capability for plugins, so this one is a scheduled task that writes
-`Movie.en.srt` next to the video and never overwrites a file.
+**[Download](https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest)** ·
+**[Jellyfin](#-jellyfin)** ·
+**[Silo](#-silo)** ·
+**[Development](#-development)**
 
-1. Admin > Integrations > Plugins > Catalog > "Install from a file": upload
-   `tsdb-silo-linux-amd64` (or `arm64`, depending on your server).
-2. In the plugin settings, enter the media folders **as seen inside the container** and the
-   languages (e.g. `en,fr`).
-3. Media must be mounted read-write (no `:ro` in docker-compose).
-4. Admin > Server > Scheduled Tasks: run the task, then rescan the library.
+</div>
 
-For a first try, use a single folder and a maximum of 5 downloads.
+---
 
-Limitations: subtitle tracks embedded in MKV files are not detected (an extra `.srt` may be added).
-Timing is not guaranteed (no file hash matching), but Silo can sync a subtitle to the audio on
-first playback.
+## ✨ Features
 
-Build: `cd silo && go test ./... && CGO_ENABLED=0 go build -o dist/tsdb-silo-linux-amd64 .`
+| | Jellyfin | Silo |
+|---|---|---|
+| **How it works** | Subtitle provider, built into the search dialog | Scheduled task that fills in missing subtitles |
+| **Matching** | IMDb / TMDB ID, then file name | Release name (movies), then title |
+| **Languages** | Chosen in Jellyfin | Set in the plugin (e.g. `en,fr`) |
+| **Release group preference** | ✅ | ✅ |
+| **AI-generated subtitles** | Optional | Optional |
+| **API key** | Optional | Optional |
 
-## Jellyfin
+## 🎬 Jellyfin
 
-Install from the plugin repository (once a release is published): Dashboard > Plugins >
-Manage Repositories, add
-`https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest/download/manifest.json`,
-install "TheSubtitleDB" and restart. Versions 10.11 and 12.4 are supported. The GitHub repository
-must be public for Jellyfin to download from it.
+### Install
 
-Manual install (12.4):
+> [!NOTE]
+> Installing from the plugin repository requires this GitHub repository to be public.
+> Otherwise, use the manual install below.
 
-    docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
-      dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out
+1. Open **Dashboard → Plugins → Manage Repositories** and add:
+   ```
+   https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest/download/manifest.json
+   ```
+2. Install **TheSubtitleDB** and restart Jellyfin.
+3. In each library, enable **TheSubtitleDB** under subtitle downloaders and uncheck
+   *Only download subtitles that are a perfect match*.
 
-For 10.11, use the `sdk:9.0` image with `-p:JellyfinVersion=10.11.5 -p:PluginFramework=net9.0`.
-Copy `out/Jellyfin.Plugin.Tsdb.dll` to `<config>/plugins/TheSubtitleDB/` and restart.
+<details>
+<summary><b>Manual install</b></summary>
 
-Then, in each library, enable "TheSubtitleDB" in the subtitle downloaders and uncheck
-"Only download subtitles that are a perfect match".
+<br>
 
-## Publishing a release
+Download the archive for your server from the
+[latest release](https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest)
+(`.0` is for Jellyfin 10.11, `.1` for 12.4), extract `Jellyfin.Plugin.Tsdb.dll` into
+`<config>/plugins/TheSubtitleDB/` and restart. Then follow step 3 above.
 
-Actions > release > "Run workflow" and enter the version (e.g. `0.1.0`), or push a `vX.Y.Z` tag.
-The `release` workflow builds the Silo binaries, the Jellyfin archives and `manifest.json`.
+</details>
+
+## 📦 Silo
+
+> [!IMPORTANT]
+> Your media folders must be mounted **read-write** (no `:ro` in docker-compose).
+
+1. Download `tsdb-silo-linux-amd64` (or `arm64`) from the
+   [latest release](https://github.com/quercusweb/TSDB-Open-Plugin/releases/latest).
+2. Upload it in **Admin → Integrations → Plugins → Catalog → Install from a file**.
+3. In the plugin settings, enter your media folders **as seen inside the container** and your languages.
+4. Run the task in **Admin → Server → Scheduled Tasks**, then rescan the library.
+
+> [!TIP]
+> For a first try, use a single folder and a maximum of 5 downloads.
+
+Subtitles are written next to the video (`Movie.en.srt`). **Existing files are never overwritten.**
+Silo has no subtitle provider capability for plugins, hence the scheduled task.
+
+<details>
+<summary><b>Limitations</b></summary>
+
+<br>
+
+- Subtitle tracks embedded in MKV files are not detected, so an extra `.srt` may be added.
+- Timing is not guaranteed (no file hash matching). Silo can sync a subtitle to the audio on first playback.
+
+</details>
+
+## 🔑 API limits
+
+Without a key, downloads are limited to **500 per hour per IP**.
+A free [personal key](https://thesubtitledb.org/account/keys) raises the limit.
+The API is free for **non-commercial use**.
+
+## 🛠 Development
+
+```bash
+# Silo
+cd silo
+go test ./...
+CGO_ENABLED=0 go build -o dist/tsdb-silo-linux-amd64 .
+```
+
+```bash
+# Jellyfin 12.4
+dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out
+
+# Jellyfin 10.11
+dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out \
+  -p:JellyfinVersion=10.11.5 -p:PluginFramework=net9.0
+```
+
+**Publishing a release:** **Actions → release → Run workflow** and enter the version (e.g. `0.1.1`),
+or push a `vX.Y.Z` tag.
+
+---
+
+<div align="center">
+
+<sub>This product uses the TSDB API but is not endorsed by or affiliated with TSDB.<br>
+<a href="https://thesubtitledb.org">thesubtitledb.org</a></sub>
+
+</div>
