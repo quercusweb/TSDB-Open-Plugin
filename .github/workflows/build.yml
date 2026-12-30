@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  silo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: silo/go.mod, cache: false }
+      - working-directory: silo
+        run: |
+          go mod tidy && go test ./...
+          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -o dist/tsdb-silo-linux-amd64 .
+          CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -o dist/tsdb-silo-linux-arm64 .
+      - uses: actions/upload-artifact@v4
+        with: { name: silo, path: silo/dist }
+  jellyfin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with: { name: jellyfin, path: out/Jellyfin.Plugin.Tsdb.dll }

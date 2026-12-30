@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>TheSubtitleDB</title></head>
+<body>
+<div id="tsdbPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-checkbox">
+  <div data-role="content"><div class="content-primary">
+    <form id="tsdbForm">
+      <div class="inputContainer">
+        <input is="emby-input" type="password" id="ApiKey" label="Clé API (facultative)" autocomplete="off">
+      </div>
+      <label class="checkboxContainer">
+        <input is="emby-checkbox" type="checkbox" id="IncludeAi">
+        <span>Accepter les sous-titres générés par IA</span>
+      </label>
+      <button is="emby-button" type="submit" class="raised button-submit block"><span>Enregistrer</span></button>
+    </form>
+    <p>This product uses the TSDB API but is not endorsed by or affiliated with TSDB.
+       <a href="https://thesubtitledb.org" target="_blank" rel="noopener">thesubtitledb.org</a></p>
+  </div></div>
+  <script type="text/javascript">
+    (function () {
+      var id = '7c1f4b0e-3a52-4d8e-9b61-2f0a8c5d9e47';
+      var page = document.querySelector('#tsdbPage');
+      page.addEventListener('pageshow', function () {
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          page.querySelector('#ApiKey').value = config.ApiKey || '';
+          page.querySelector('#IncludeAi').checked = config.IncludeAi;
+        });
+      });
+      page.querySelector('#tsdbForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          config.ApiKey = page.querySelector('#ApiKey').value.trim();
+          config.IncludeAi = page.querySelector('#IncludeAi').checked;
+          ApiClient.updatePluginConfiguration(id, config).then(Dashboard.processPluginConfigurationUpdateResult);
+        });
+      });
+    })();
+  </script>
+</div>
+</body>
+</html>

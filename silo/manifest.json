@@ -1,0 +1,39 @@
+{
+  "plugin_id": "tsdb.subtitles",
+  "version": "0.1.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "capabilities": [
+    {
+      "type": "scheduled_task.v1",
+      "id": "fetch",
+      "display_name": "TSDB : télécharger les sous-titres manquants",
+      "description": "Ajoute des sous-titres à côté des vidéos, depuis thesubtitledb.org.",
+      "scheduled_task": { "default_trigger": { "type": "daily", "time_of_day": "04:17" } }
+    }
+  ],
+  "global_config_schema": [
+    {
+      "key": "settings",
+      "title": "TheSubtitleDB",
+      "required": true,
+      "json_schema": "{\"type\":\"object\",\"properties\":{\"media_paths\":{\"type\":\"string\"},\"languages\":{\"type\":\"string\"},\"api_key\":{\"type\":\"string\"},\"include_ai\":{\"type\":\"boolean\"},\"max_downloads\":{\"type\":\"integer\",\"minimum\":1}},\"additionalProperties\":false}",
+      "admin_form": {
+        "fields": [
+          { "key": "media_paths", "label": "Dossiers médias", "description": "Un chemin par ligne, tel que Silo le voit dans son conteneur.", "control": "ADMIN_FORM_CONTROL_TEXTAREA", "multiline": true, "rows": 4, "required": true },
+          { "key": "languages", "label": "Langues", "description": "Codes séparés par des virgules (fr,en,bg).", "control": "ADMIN_FORM_CONTROL_TEXT", "default_value": "fr" },
+          { "key": "api_key", "label": "Clé API (facultative)", "control": "ADMIN_FORM_CONTROL_PASSWORD", "secret": true },
+          { "key": "include_ai", "label": "Accepter les sous-titres générés par IA", "control": "ADMIN_FORM_CONTROL_SWITCH" },
+          { "key": "max_downloads", "label": "Téléchargements max par exécution", "control": "ADMIN_FORM_CONTROL_NUMBER", "default_value": 200 }
+        ]
+      }
+    }
+  ],
+  "presentation": {
+    "display_name": "TSDB Subtitles",
+    "summary": "Télécharge les sous-titres manquants depuis thesubtitledb.org.",
+    "description_markdown": "This product uses the TSDB API but is not endorsed by or affiliated with TSDB. [thesubtitledb.org](https://thesubtitledb.org)",
+    "setup_markdown": "1. Indiquez les dossiers médias (montés en écriture).\n2. Choisissez les langues.\n3. Lancez la tâche puis rescannez la bibliothèque.",
+    "license_spdx": "NOASSERTION"
+  }
+}
