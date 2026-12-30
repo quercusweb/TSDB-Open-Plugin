@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="TSDB Subtitle Plugins for Jellyfin and Silo" width="100%">
+<img src="docs/banner.png" alt="TheSubtitleDB subtitle plugins for Jellyfin and Silo" width="100%">
 
 <br>
 
