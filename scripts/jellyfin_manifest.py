@@ -8,13 +8,17 @@ import sys
 version, base = sys.argv[1], os.environ["BASE_URL"].rstrip("/")
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+with open("CHANGELOG.md", encoding="utf-8") as f:
+    section = f.read().split(f"\n## {version}\n", 1)
+changes = section[1].split("\n## ", 1)[0].strip() if len(section) == 2 else f"Version {version}"
+
 
 def entry(build, abi):
     name = f"jellyfin-tsdb_{version}.{build}.zip"
     with open(f"out/{name}", "rb") as f:
         md5 = hashlib.md5(f.read()).hexdigest()
     return {"version": f"{version}.{build}", "targetAbi": abi, "sourceUrl": f"{base}/{name}",
-            "checksum": md5, "timestamp": now, "changelog": f"Version {version}"}
+            "checksum": md5, "timestamp": now, "changelog": changes}
 
 
 with open("out/manifest.json", "w", encoding="utf-8") as f:

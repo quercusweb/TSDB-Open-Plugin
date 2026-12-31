@@ -138,7 +138,8 @@ dotnet publish jellyfin/Jellyfin.Plugin.Tsdb -c Release -o out \
   -p:JellyfinVersion=10.11.5 -p:PluginFramework=net9.0
 ```
 
-**Publishing a release:** **Actions → release → Run workflow** and enter the version (e.g. `0.1.1`),
+**Publishing a release:** add a `## X.Y.Z` section to `CHANGELOG.md` (one dash per change), then
+**Actions → release → Run workflow** and enter the version (e.g. `0.1.1`),
 or push a `vX.Y.Z` tag.
 
 ---

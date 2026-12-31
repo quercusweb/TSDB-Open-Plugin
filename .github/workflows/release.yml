@@ -27,9 +27,12 @@ jobs:
           TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
         run: |
           echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Invalid version: $TAG"; exit 1; }
+          awk -v head="## ${TAG#v}" '$0 == head {on=1; next} /^## / {on=0} on && /^- /' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "Add a '## ${TAG#v}' section to CHANGELOG.md first"; exit 1; }
           ./scripts/release.sh "${TAG#v}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
           fi
